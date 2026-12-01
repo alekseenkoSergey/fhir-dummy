@@ -1,8 +1,8 @@
 package org.example.fhirdummy.component.mapper;
 
 import org.hl7.fhir.common.hapi.validation.support.NpmPackageValidationSupport;
-import org.hl7.fhir.r5.model.CodeType;
-import org.hl7.fhir.r5.model.Element;
+import ca.uhn.fhir.context.FhirContext;
+import org.hl7.fhir.r5.model.CodeableConcept;
 import org.hl7.fhir.r5.model.ValueSet;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -20,7 +20,6 @@ import static org.mockito.Mockito.*;
 @ExtendWith(MockitoExtension.class)
 class DeviceMapperTest {
     private static final String VALUE_SET = "http://hl7.org/fhir/uv/cardx-cied/ValueSet/MDCIDCDeviceTypes";
-    private static final String ABSENT_REASON = "http://hl7.org/fhir/StructureDefinition/data-absent-reason";
     @Mock private NpmPackageValidationSupport validationSupport;
     private final JsonMapper json = new JsonMapper();
 
@@ -64,17 +63,24 @@ class DeviceMapperTest {
     @ValueSource(strings = {"{}",
             "{\"deviceDescription\":null,\"deviceSerialNum\":null,\"deviceModelNum\":null,\"deviceType\":null}",
             "{\"deviceDescription\":\" \",\"deviceSerialNum\":\" \",\"deviceModelNum\":\" \",\"deviceType\":\" \"}"})
-    void representsMissingNullAndBlankFieldsWithUnknownExtensions(String input) {
+    void representsMissingNullAndBlankFieldsWithUnknownText(String input) {
         var device = mapperWithTypes().toFhir(json.readTree(input), "clinic", "patient", "device");
 
-        assertFalse(device.getManufacturerElement().hasValue());
-        assertFalse(device.getSerialNumberElement().hasValue());
-        assertFalse(device.getModelNumberElement().hasValue());
-        assertFalse(device.getTypeFirstRep().hasCoding());
-        assertUnknown(device.getManufacturerElement());
-        assertUnknown(device.getSerialNumberElement());
-        assertUnknown(device.getModelNumberElement());
+        assertEquals("unknown", device.getManufacturer());
+        assertEquals("unknown", device.getSerialNumber());
+        assertEquals("unknown", device.getModelNumber());
+        assertFalse(device.getManufacturerElement().hasExtension());
+        assertFalse(device.getSerialNumberElement().hasExtension());
+        assertFalse(device.getModelNumberElement().hasExtension());
         assertUnknown(device.getTypeFirstRep());
+
+        var serialized = FhirContext.forR5Cached().newJsonParser().encodeResourceToString(device);
+        assertEquals(json.readTree("""
+                {"resourceType":"Device","id":"clinic-patient-device",
+                 "identifier":[{"value":"clinic-patient-device"}],
+                 "manufacturer":"unknown","serialNumber":"unknown","modelNumber":"unknown",
+                 "type":[{"text":"unknown"}]}
+                """), json.readTree(serialized));
     }
 
     @ParameterizedTest
@@ -155,10 +161,9 @@ class DeviceMapperTest {
         return new DeviceMapper(validationSupport);
     }
 
-    private void assertUnknown(Element element) {
-        assertEquals(1, element.getExtension().size());
-        var extension = element.getExtensionByUrl(ABSENT_REASON);
-        assertNotNull(extension);
-        assertEquals("unknown", assertInstanceOf(CodeType.class, extension.getValue()).getValue());
+    private void assertUnknown(CodeableConcept type) {
+        assertEquals("unknown", type.getText());
+        assertFalse(type.hasCoding());
+        assertFalse(type.hasExtension());
     }
 }

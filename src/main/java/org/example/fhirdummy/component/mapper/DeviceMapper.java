@@ -3,7 +3,6 @@ package org.example.fhirdummy.component.mapper;
 import static org.example.fhirdummy.utility.Constants.ID_DELIMITER;
 import org.example.fhirdummy.utility.JsonText;
 import org.hl7.fhir.common.hapi.validation.support.NpmPackageValidationSupport;
-import org.hl7.fhir.r5.model.CodeType;
 import org.hl7.fhir.r5.model.Coding;
 import org.hl7.fhir.r5.model.Device;
 import org.hl7.fhir.r5.model.StringType;
@@ -16,12 +15,10 @@ import java.util.List;
 /**
  * Converts upstream implanted device data into a FHIR Device resource with a composite identifier.
  * It resolves device type labels against the CardX CIED value set, uses Other for unrecognized labels,
- * and marks missing manufacturer,
- * serial number, model number, and type information with data-absent-reason extensions.
+ * and uses the text "unknown" for missing manufacturer, serial number, model number, and type information.
  */
 @Component
 public class DeviceMapper {
-    private static final String DATA_ABSENT_REASON = "http://hl7.org/fhir/StructureDefinition/data-absent-reason";
     private static final String DEVICE_TYPES_VALUE_SET = "http://hl7.org/fhir/uv/cardx-cied/ValueSet/MDCIDCDeviceTypes";
     private static final String OTHER_DEVICE_TYPE = "MDC_IDC_ENUM_DEV_TYPE_Other";
     private final List<Coding> deviceTypes;
@@ -59,7 +56,7 @@ public class DeviceMapper {
         String deviceType = JsonText.optional(source, "deviceType");
         var type = device.addType();
         if (deviceType == null) {
-            type.addExtension(DATA_ABSENT_REASON, new CodeType("unknown"));
+            type.setText("unknown");
         } else {
             Coding coding = deviceTypes.stream()
                     .filter(candidate -> deviceType.equals(candidate.getDisplay()))
@@ -75,10 +72,7 @@ public class DeviceMapper {
     }
 
     private StringType textOrUnknown(JsonNode source, String field) {
-        var element = new StringType(JsonText.optional(source, field));
-        if (!element.hasValue()) {
-            element.addExtension(DATA_ABSENT_REASON, new CodeType("unknown"));
-        }
-        return element;
+        String value = JsonText.optional(source, field);
+        return new StringType(value == null ? "unknown" : value);
     }
 }
