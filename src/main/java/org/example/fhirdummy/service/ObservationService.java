@@ -60,8 +60,8 @@ public class ObservationService {
         this.validator = validator;
     }
 
-    public Bundle getConnectivityBundle(String clinicId, Set<String> includes) {
-        var source = client.getDeviceConnectivity(clinicId);
+    public Bundle getConnectivityBundle(Long threePAsId, String clinicId, Set<String> includes) {
+        var source = client.getDeviceConnectivity(threePAsId, clinicId);
         if (source == null || !source.isObject()) {
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Invalid device connectivity data from the data service");
         }
@@ -193,7 +193,7 @@ public class ObservationService {
         return outcome;
     }
 
-    public Bundle getPatientConnectivityBundle(String clinicId, String patientId, Set<String> include) {
+    public Bundle getPatientConnectivityBundle(Long threePAsId, String clinicId, String patientId, Set<String> include) {
         return null;
     }
 }

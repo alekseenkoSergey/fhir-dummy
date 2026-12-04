@@ -35,6 +35,7 @@ public class CiedDeviceController {
 
     @GetMapping(value = "/Device/{id}", produces = FHIR_JSON)
     public ResponseEntity<String> getDevice(
+            @RequestHeader("threepas") Long threePAsId,
             @PathVariable String id,
             @RequestParam(name = "_profile", defaultValue = ProfileValidation.DEVICE_PROFILE) String profile
     ) {
@@ -50,7 +51,7 @@ public class CiedDeviceController {
 
         try {
             String[] ids = id.split(Pattern.quote(ID_DELIMITER), 3);
-            Device device = ciedDeviceService.getCiedDevice(ids[0], ids[1], ids[2]);
+            Device device = ciedDeviceService.getCiedDevice(threePAsId, ids[0], ids[1], ids[2]);
             return ResponseEntity.ok().cacheControl(CacheControl.noStore())
                     .contentType(FHIR_JSON_MEDIA_TYPE).body(context.newJsonParser().encodeResourceToString(device));
         } catch (ResponseStatusException exception) {

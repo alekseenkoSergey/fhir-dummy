@@ -3,7 +3,7 @@
     "_postman_id": "ba4f4648-ed13-4a80-80d1-c5c5b74bbe96",
     "name": "FHIR Dummy API",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
-    "description": "Current FHIR R5 proxy endpoints. Select FHIR Dummy Local environment. Patient and Device use composite IDs. Emulator serves source JSON fixtures."
+    "description": "Current FHIR R5 proxy endpoints. Select FHIR Dummy Local environment. Patient and Device use composite IDs. Emulator serves source JSON fixtures. Patient, Device and Observation require a numeric threepas header. Emulator paths include threePAsId."
   },
   "item": [
     {
@@ -110,6 +110,11 @@
               {
                 "key": "Accept",
                 "value": "application/fhir+json"
+              },
+              {
+                "key": "threepas",
+                "value": "{{threePAsId}}",
+                "type": "text"
               }
             ],
             "url": {
@@ -162,6 +167,11 @@
               {
                 "key": "Accept",
                 "value": "application/fhir+json"
+              },
+              {
+                "key": "threepas",
+                "value": "{{threePAsId}}",
+                "type": "text"
               }
             ],
             "url": {
@@ -214,6 +224,11 @@
               {
                 "key": "Accept",
                 "value": "application/fhir+json"
+              },
+              {
+                "key": "threepas",
+                "value": "{{threePAsId}}",
+                "type": "text"
               }
             ],
             "url": {
@@ -260,6 +275,11 @@
               {
                 "key": "Accept",
                 "value": "application/fhir+json"
+              },
+              {
+                "key": "threepas",
+                "value": "{{threePAsId}}",
+                "type": "text"
               }
             ],
             "url": {
@@ -310,6 +330,11 @@
               {
                 "key": "Accept",
                 "value": "application/fhir+json"
+              },
+              {
+                "key": "threepas",
+                "value": "{{threePAsId}}",
+                "type": "text"
               }
             ],
             "url": {
@@ -360,6 +385,11 @@
               {
                 "key": "Accept",
                 "value": "application/fhir+json"
+              },
+              {
+                "key": "threepas",
+                "value": "{{threePAsId}}",
+                "type": "text"
               }
             ],
             "url": {
@@ -410,6 +440,11 @@
               {
                 "key": "Accept",
                 "value": "application/fhir+json"
+              },
+              {
+                "key": "threepas",
+                "value": "{{threePAsId}}",
+                "type": "text"
               }
             ],
             "url": {
@@ -476,12 +511,14 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/connectivity/customer/{{clinicId}}/patients/{{patientId}}",
+              "raw": "{{baseUrl}}/connectivity/threepas/{{threePAsId}}/customer/{{clinicId}}/patients/{{patientId}}",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "connectivity",
+                "threepas",
+                "{{threePAsId}}",
                 "customer",
                 "{{clinicId}}",
                 "patients",
@@ -515,12 +552,14 @@
               }
             ],
             "url": {
-              "raw": "{{baseUrl}}/connectivity/customer/{{clinicId}}/devices",
+              "raw": "{{baseUrl}}/connectivity/threepas/{{threePAsId}}/customer/{{clinicId}}/devices",
               "host": [
                 "{{baseUrl}}"
               ],
               "path": [
                 "connectivity",
+                "threepas",
+                "{{threePAsId}}",
                 "customer",
                 "{{clinicId}}",
                 "devices"

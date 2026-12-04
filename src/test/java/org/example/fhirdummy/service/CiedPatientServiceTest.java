@@ -37,7 +37,7 @@ class CiedPatientServiceTest {
         var source = new JsonMapper().readTree("{\"merlinNetId\":\"patient\"}");
         var patient = new Patient();
         patient.getMeta().addProfile("existing-profile");
-        when(client.getPatient("clinic", "patient")).thenReturn(source);
+        when(client.getPatient(42L, "clinic", "patient")).thenReturn(source);
         when(mapper.toFhir(source, "clinic")).thenReturn(patient);
         when(validator.validateWithResult(patient)).thenAnswer(invocation -> {
             assertTrue(patient.getMeta().hasProfile(ProfileValidation.PATIENT_PROFILE));
@@ -45,7 +45,7 @@ class CiedPatientServiceTest {
         });
         when(validation.isSuccessful()).thenReturn(true);
 
-        assertSame(patient, service.getPatient("clinic", "patient"));
+        assertSame(patient, service.getPatient(42L, "clinic", "patient"));
         assertTrue(patient.getMeta().hasProfile("existing-profile"));
         verify(mapper).toFhir(source, "clinic");
         verify(validator).validateWithResult(patient);
@@ -55,10 +55,10 @@ class CiedPatientServiceTest {
     @MethodSource("mappingFailures")
     void translatesMappingFailuresToBadGateway(RuntimeException failure) {
         var source = new JsonMapper().readTree("{}");
-        when(client.getPatient("clinic", "patient")).thenReturn(source);
+        when(client.getPatient(42L, "clinic", "patient")).thenReturn(source);
         when(mapper.toFhir(source, "clinic")).thenThrow(failure);
 
-        var exception = assertThrows(ResponseStatusException.class, () -> service.getPatient("clinic", "patient"));
+        var exception = assertThrows(ResponseStatusException.class, () -> service.getPatient(42L, "clinic", "patient"));
 
         assertEquals(HttpStatus.BAD_GATEWAY, exception.getStatusCode());
         assertEquals("Invalid patient data from the data service", exception.getReason());
@@ -75,12 +75,12 @@ class CiedPatientServiceTest {
     void rejectsPatientThatFailsProfileValidation() {
         var source = new JsonMapper().readTree("{}");
         var patient = new Patient();
-        when(client.getPatient("clinic", "patient")).thenReturn(source);
+        when(client.getPatient(42L, "clinic", "patient")).thenReturn(source);
         when(mapper.toFhir(source, "clinic")).thenReturn(patient);
         when(validator.validateWithResult(patient)).thenReturn(validation);
         when(validation.isSuccessful()).thenReturn(false);
 
-        var exception = assertThrows(ResponseStatusException.class, () -> service.getPatient("clinic", "patient"));
+        var exception = assertThrows(ResponseStatusException.class, () -> service.getPatient(42L, "clinic", "patient"));
 
         assertEquals(HttpStatus.BAD_GATEWAY, exception.getStatusCode());
         assertEquals("Mapped Patient does not conform to the CIED Patient profile", exception.getReason());
@@ -89,9 +89,9 @@ class CiedPatientServiceTest {
     @Test
     void propagatesClientFailureWithoutMappingOrValidation() {
         var failure = new ResponseStatusException(HttpStatus.NOT_FOUND, "Patient not found");
-        when(client.getPatient("clinic", "patient")).thenThrow(failure);
+        when(client.getPatient(42L, "clinic", "patient")).thenThrow(failure);
 
-        assertSame(failure, assertThrows(ResponseStatusException.class, () -> service.getPatient("clinic", "patient")));
+        assertSame(failure, assertThrows(ResponseStatusException.class, () -> service.getPatient(42L, "clinic", "patient")));
         verifyNoInteractions(mapper, validator);
     }
 }

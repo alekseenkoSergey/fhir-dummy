@@ -44,3 +44,7 @@ in SonarQube to view Coverage.
 - Mappers: CiedPatientMapper, CiedDeviceMapper, CiedMonitorMapper, and CiedConnectivityStatusMapper translate upstream JSON into FHIR Patient, Device, and Observation resources. They map data, device details, connectivity statuses, and communication dates, and create consistent identifiers and resource references.
 
 - Utilities and metadata rendering: Constants, Ids, TextUtils, and ProfileValidation centralize shared constants, identifier construction, JSON field handling, profile URLs, and validation error extraction. CiedCapabilityStatementDto generates a readable XHTML representation of the server’s capabilities.
+
+Patient, Device and Observation endpoints require the `threepas` HTTP header (Java `Long`).
+It selects the upstream path `/connectivity/threepas/{threePAsId}/customer/{clinicId}`
+for patient and device connectivity requests. Set `threePAsId` in the Postman environment.

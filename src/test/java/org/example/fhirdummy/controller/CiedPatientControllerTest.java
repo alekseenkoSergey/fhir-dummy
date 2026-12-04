@@ -41,12 +41,12 @@ class CiedPatientControllerTest {
     void returnsSerializedResourceWithFhirHeaders() {
         stubSerialization();
         var resource = new Patient();
-        when(service.getPatient("clinic.1", "patient.2")).thenReturn(resource);
+        when(service.getPatient(42L, "clinic.1", "patient.2")).thenReturn(resource);
 
-        var response = controller.getPatient("clinic.1-patient.2", ProfileValidation.PATIENT_PROFILE);
+        var response = controller.getPatient(42L, "clinic.1-patient.2", ProfileValidation.PATIENT_PROFILE);
 
         assertResponse(response, HttpStatus.OK);
-        verify(service).getPatient("clinic.1", "patient.2");
+        verify(service).getPatient(42L, "clinic.1", "patient.2");
         verify(parser).encodeResourceToString(resource);
     }
 
@@ -54,7 +54,7 @@ class CiedPatientControllerTest {
     @ValueSource(strings = {"", "clinic", "clinic-", "-patient", "clinic-patient-extra", "clinic_patient", "clinic-pat ient", "clinic/patient"})
     void rejectsInvalidCompositeIdWithoutCallingService(String id) {
         stubSerialization();
-        var response = controller.getPatient(id, ProfileValidation.PATIENT_PROFILE);
+        var response = controller.getPatient(42L, id, ProfileValidation.PATIENT_PROFILE);
 
         assertOutcome(response, HttpStatus.BAD_REQUEST, OperationOutcome.IssueType.INVALID,
                 "Expected a composite key in the form clinicId-patientId.");
@@ -66,7 +66,7 @@ class CiedPatientControllerTest {
     @ValueSource(strings = {"unsupported-profile"})
     void rejectsUnexpectedProfileWithoutCallingService(String profile) {
         stubSerialization();
-        var response = controller.getPatient("clinic.1-patient.2", profile);
+        var response = controller.getPatient(42L, "clinic.1-patient.2", profile);
 
         assertOutcome(response, HttpStatus.BAD_REQUEST, OperationOutcome.IssueType.INVALID,
                 "Expected _profile=" + ProfileValidation.PATIENT_PROFILE);
@@ -78,10 +78,10 @@ class CiedPatientControllerTest {
     void convertsServiceHttpErrorsToOperationOutcome(int status) {
         stubSerialization();
         var httpStatus = HttpStatus.valueOf(status);
-        when(service.getPatient("clinic.1", "patient.2"))
+        when(service.getPatient(42L, "clinic.1", "patient.2"))
                 .thenThrow(new ResponseStatusException(httpStatus, "Service failure"));
 
-        var response = controller.getPatient("clinic.1-patient.2", ProfileValidation.PATIENT_PROFILE);
+        var response = controller.getPatient(42L, "clinic.1-patient.2", ProfileValidation.PATIENT_PROFILE);
 
         assertOutcome(response, httpStatus,
                 status == 404 ? OperationOutcome.IssueType.NOTFOUND : OperationOutcome.IssueType.TRANSIENT,
@@ -91,10 +91,10 @@ class CiedPatientControllerTest {
     @Test
     void propagatesUnexpectedServiceErrors() {
         var failure = new IllegalStateException("Unexpected failure");
-        when(service.getPatient("clinic.1", "patient.2")).thenThrow(failure);
+        when(service.getPatient(42L, "clinic.1", "patient.2")).thenThrow(failure);
 
         assertSame(failure, assertThrows(IllegalStateException.class,
-                () -> controller.getPatient("clinic.1-patient.2", ProfileValidation.PATIENT_PROFILE)));
+                () -> controller.getPatient(42L, "clinic.1-patient.2", ProfileValidation.PATIENT_PROFILE)));
         verifyNoInteractions(parser);
     }
 

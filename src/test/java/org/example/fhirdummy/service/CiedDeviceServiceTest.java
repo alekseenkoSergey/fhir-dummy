@@ -44,7 +44,7 @@ class CiedDeviceServiceTest {
         var selected = source.path("devices").get(7);
         var device = new Device();
         device.getMeta().addProfile("existing-profile");
-        when(client.getPatient("clinic", "requested-patient")).thenReturn(source);
+        when(client.getPatient(42L, "clinic", "requested-patient")).thenReturn(source);
         when(mapper.toFhir(selected, "clinic", "requested-patient", "42")).thenReturn(device);
         when(validator.validateWithResult(device)).thenAnswer(invocation -> {
             assertTrue(device.getMeta().hasProfile(ProfileValidation.DEVICE_PROFILE));
@@ -52,7 +52,7 @@ class CiedDeviceServiceTest {
         });
         when(validation.isSuccessful()).thenReturn(true);
 
-        assertSame(device, service.getCiedDevice("clinic", "requested-patient", "42"));
+        assertSame(device, service.getCiedDevice(42L, "clinic", "requested-patient", "42"));
         assertTrue(device.getMeta().hasProfile("existing-profile"));
         verify(mapper).toFhir(selected, "clinic", "requested-patient", "42");
         verify(validator).validateWithResult(device);
@@ -107,7 +107,7 @@ class CiedDeviceServiceTest {
         when(validator.validateWithResult(device)).thenReturn(validation);
         when(validation.isSuccessful()).thenReturn(true);
 
-        assertSame(device, service.getCiedDevice("clinic", "patient", "42"));
+        assertSame(device, service.getCiedDevice(42L, "clinic", "patient", "42"));
         assertTrue(device.getMeta().hasProfile(ProfileValidation.DEVICE_PROFILE));
         verify(mapper).toFhir(selected, "clinic", "patient", "42");
         verify(validator).validateWithResult(device);
@@ -140,10 +140,10 @@ class CiedDeviceServiceTest {
     @Test
     void propagatesClientFailureWithoutMappingOrValidation() {
         var failure = new ResponseStatusException(HttpStatus.NOT_FOUND, "Patient not found");
-        when(client.getPatient("clinic", "patient")).thenThrow(failure);
+        when(client.getPatient(42L, "clinic", "patient")).thenThrow(failure);
 
         assertSame(failure, assertThrows(ResponseStatusException.class,
-                () -> service.getCiedDevice("clinic", "patient", "42")));
+                () -> service.getCiedDevice(42L, "clinic", "patient", "42")));
         verifyNoInteractions(mapper, validator);
     }
 
@@ -152,12 +152,12 @@ class CiedDeviceServiceTest {
     }
 
     private void stubSource(JsonNode source) {
-        when(client.getPatient("clinic", "patient")).thenReturn(source);
+        when(client.getPatient(42L, "clinic", "patient")).thenReturn(source);
     }
 
     private ResponseStatusException assertFailure(HttpStatus status, String reason) {
         var exception = assertThrows(ResponseStatusException.class,
-                () -> service.getCiedDevice("clinic", "patient", "42"));
+                () -> service.getCiedDevice(42L, "clinic", "patient", "42"));
         assertEquals(status, exception.getStatusCode());
         assertEquals(reason, exception.getReason());
         return exception;

@@ -22,12 +22,12 @@ public class DataServiceClient {
         client = builder.baseUrl(baseUrl).build();
     }
 
-    public JsonNode getPatient(String clinicId, String patientId) {
-        return get("/connectivity/customer/{clinicId}/patients/{patientId}", "Patient", clinicId, patientId);
+    public JsonNode getPatient(Long threePAsId, String clinicId, String patientId) {
+        return get("/connectivity/threepas/{threePAsId}/customer/{clinicId}/patients/{patientId}", "Patient", threePAsId, clinicId, patientId);
     }
 
-    public JsonNode getDeviceConnectivity(String clinicId) {
-        return get("/connectivity/customer/{clinicId}/devices", "Device connectivity data", clinicId);
+    public JsonNode getDeviceConnectivity(Long threePAsId, String clinicId) {
+        return get("/connectivity/threepas/{threePAsId}/customer/{clinicId}/devices", "Device connectivity data", threePAsId, clinicId);
     }
 
     private JsonNode get(String uri, String subject, Object... uriVariables) {

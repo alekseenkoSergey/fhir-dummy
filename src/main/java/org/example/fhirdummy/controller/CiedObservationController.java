@@ -15,6 +15,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
@@ -40,6 +41,7 @@ public class CiedObservationController {
 
     @GetMapping(value = "/Observation", produces = FHIR_JSON)
     public ResponseEntity<String> searchConnectivity(
+            @RequestHeader("threepas") Long threePAsId,
             @RequestParam String clinicId,
             @RequestParam(name = "_include", required = false, defaultValue = "") Set<String> include
     ) {
@@ -48,7 +50,7 @@ public class CiedObservationController {
                     "Supported _include values: " + String.join(", ", new TreeSet<>(ObservationService.SUPPORTED_INCLUDES)));
         }
         try {
-            var bundle = observationService.getConnectivityBundle(clinicId, include);
+            var bundle = observationService.getConnectivityBundle(threePAsId, clinicId, include);
             return ResponseEntity.ok()
                     .cacheControl(CacheControl.noStore())
                     .contentType(FHIR_JSON_MEDIA_TYPE)
@@ -64,6 +66,7 @@ public class CiedObservationController {
     @GetMapping(value = "/Observation", params = {"clinicId", "patientId"}, produces = FHIR_JSON)
     @Operation(summary = "Search CIED connectivity status Observations for a patient of a clinic")
     public ResponseEntity<String> searchPatientConnectivity(
+            @RequestHeader("threepas") Long threePAsId,
             @Parameter(description = "Clinic identifier", example = "clinic1")
             @RequestParam String clinicId,
             @Parameter(description = "Patient identifier", example = "858024995")
@@ -82,7 +85,7 @@ public class CiedObservationController {
                             String.join(", ", new TreeSet<>(ObservationService.SUPPORTED_INCLUDES)));
         }
         try {
-            var bundle = observationService.getPatientConnectivityBundle(clinicId, patientId, include);
+            var bundle = observationService.getPatientConnectivityBundle(threePAsId, clinicId, patientId, include);
             return ResponseEntity.ok()
                     .cacheControl(CacheControl.noStore())
                     .contentType(FHIR_JSON_MEDIA_TYPE)

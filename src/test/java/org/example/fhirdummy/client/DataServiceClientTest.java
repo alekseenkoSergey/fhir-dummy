@@ -52,9 +52,9 @@ class DataServiceClientTest {
         verify(builder).baseUrl(BASE_URL);
         verify(builder).build();
         if (patientRequest) {
-            verify(request).uri("/connectivity/customer/{clinicId}/patients/{patientId}", "clinic", "patient");
+            verify(request).uri("/connectivity/threepas/{threePAsId}/customer/{clinicId}/patients/{patientId}", 42L, "clinic", "patient");
         } else {
-            verify(request).uri("/connectivity/customer/{clinicId}/devices", "clinic");
+            verify(request).uri("/connectivity/threepas/{threePAsId}/customer/{clinicId}/devices", 42L, "clinic");
         }
         verify(request).accept(MediaType.APPLICATION_JSON);
         verify(response).body(JsonNode.class);
@@ -101,7 +101,7 @@ class DataServiceClientTest {
     }
 
     private JsonNode fetch(boolean patientRequest) {
-        return patientRequest ? client.getPatient("clinic", "patient") : client.getDeviceConnectivity("clinic");
+        return patientRequest ? client.getPatient(42L, "clinic", "patient") : client.getDeviceConnectivity(42L, "clinic");
     }
 
     private RestClientResponseException httpFailure(int status) {

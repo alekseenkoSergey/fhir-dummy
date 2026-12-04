@@ -28,8 +28,8 @@ public class CiedDeviceService {
         this.validator = validator;
     }
 
-    public Device getCiedDevice(String clinicId, String patientId, String deviceId) {
-        var source = client.getPatient(clinicId, patientId);
+    public Device getCiedDevice(Long threePAsId, String clinicId, String patientId, String deviceId) {
+        var source = client.getPatient(threePAsId, clinicId, patientId);
         if (source == null || !source.isObject()) {
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Invalid patient data from the data service");
         }

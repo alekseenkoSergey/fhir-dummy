@@ -29,8 +29,8 @@ public class CiedPatientService {
         this.validator = validator;
     }
 
-    public Patient getPatient(String clinicId, String patientId) {
-        var source = client.getPatient(clinicId, patientId);
+    public Patient getPatient(Long threePAsId, String clinicId, String patientId) {
+        var source = client.getPatient(threePAsId, clinicId, patientId);
         Patient patient;
         try {
             patient = mapper.toFhir(source, clinicId);

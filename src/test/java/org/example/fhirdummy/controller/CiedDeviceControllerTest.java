@@ -41,12 +41,12 @@ class CiedDeviceControllerTest {
     void returnsSerializedResourceWithFhirHeaders() {
         stubSerialization();
         var resource = new Device();
-        when(service.getCiedDevice("clinic.1", "patient.2", "device.3")).thenReturn(resource);
+        when(service.getCiedDevice(42L, "clinic.1", "patient.2", "device.3")).thenReturn(resource);
 
-        var response = controller.getDevice("clinic.1-patient.2-device.3", ProfileValidation.DEVICE_PROFILE);
+        var response = controller.getDevice(42L, "clinic.1-patient.2-device.3", ProfileValidation.DEVICE_PROFILE);
 
         assertResponse(response, HttpStatus.OK);
-        verify(service).getCiedDevice("clinic.1", "patient.2", "device.3");
+        verify(service).getCiedDevice(42L, "clinic.1", "patient.2", "device.3");
         verify(parser).encodeResourceToString(resource);
     }
 
@@ -54,7 +54,7 @@ class CiedDeviceControllerTest {
     @ValueSource(strings = {"", "clinic", "clinic-patient", "clinic-patient-", "-patient-device", "clinic--device", "clinic-patient-device-extra", "clinic-patient-dev_ice", "clinic-patient-dev ice"})
     void rejectsInvalidCompositeIdWithoutCallingService(String id) {
         stubSerialization();
-        var response = controller.getDevice(id, ProfileValidation.DEVICE_PROFILE);
+        var response = controller.getDevice(42L, id, ProfileValidation.DEVICE_PROFILE);
 
         assertOutcome(response, HttpStatus.BAD_REQUEST, OperationOutcome.IssueType.INVALID,
                 "Expected a composite key in the form clinicId-patientId-deviceId.");
@@ -66,7 +66,7 @@ class CiedDeviceControllerTest {
     @ValueSource(strings = {"unsupported-profile"})
     void rejectsUnexpectedProfileWithoutCallingService(String profile) {
         stubSerialization();
-        var response = controller.getDevice("clinic.1-patient.2-device.3", profile);
+        var response = controller.getDevice(42L, "clinic.1-patient.2-device.3", profile);
 
         assertOutcome(response, HttpStatus.BAD_REQUEST, OperationOutcome.IssueType.INVALID,
                 "Expected _profile=" + ProfileValidation.DEVICE_PROFILE);
@@ -78,10 +78,10 @@ class CiedDeviceControllerTest {
     void convertsServiceHttpErrorsToOperationOutcome(int status) {
         stubSerialization();
         var httpStatus = HttpStatus.valueOf(status);
-        when(service.getCiedDevice("clinic.1", "patient.2", "device.3"))
+        when(service.getCiedDevice(42L, "clinic.1", "patient.2", "device.3"))
                 .thenThrow(new ResponseStatusException(httpStatus, "Service failure"));
 
-        var response = controller.getDevice("clinic.1-patient.2-device.3", ProfileValidation.DEVICE_PROFILE);
+        var response = controller.getDevice(42L, "clinic.1-patient.2-device.3", ProfileValidation.DEVICE_PROFILE);
 
         assertOutcome(response, httpStatus,
                 status == 404 ? OperationOutcome.IssueType.NOTFOUND : OperationOutcome.IssueType.TRANSIENT,
@@ -91,10 +91,10 @@ class CiedDeviceControllerTest {
     @Test
     void propagatesUnexpectedServiceErrors() {
         var failure = new IllegalStateException("Unexpected failure");
-        when(service.getCiedDevice("clinic.1", "patient.2", "device.3")).thenThrow(failure);
+        when(service.getCiedDevice(42L, "clinic.1", "patient.2", "device.3")).thenThrow(failure);
 
         assertSame(failure, assertThrows(IllegalStateException.class,
-                () -> controller.getDevice("clinic.1-patient.2-device.3", ProfileValidation.DEVICE_PROFILE)));
+                () -> controller.getDevice(42L, "clinic.1-patient.2-device.3", ProfileValidation.DEVICE_PROFILE)));
         verifyNoInteractions(parser);
     }
 

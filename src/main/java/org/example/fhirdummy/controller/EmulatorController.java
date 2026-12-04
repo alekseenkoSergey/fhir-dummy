@@ -7,6 +7,7 @@ import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
@@ -27,15 +28,15 @@ public class EmulatorController {
         return sourceFile.exists() ? sourceFile : new ClassPathResource(path);
     }
 
-    @GetMapping(value = "/connectivity/customer/{clinicId}/patients/{patientId}",
+    @GetMapping(value = "/connectivity/threepas/{threePAsId}/customer/{clinicId}/patients/{patientId}",
             produces = MediaType.APPLICATION_JSON_VALUE)
-    public String getPatient() throws IOException {
+    public String getPatient(@PathVariable Long threePAsId) throws IOException {
         return patientFixture.getContentAsString(StandardCharsets.UTF_8);
     }
 
-    @GetMapping(value = "/connectivity/customer/{clinicId}/devices",
+    @GetMapping(value = "/connectivity/threepas/{threePAsId}/customer/{clinicId}/devices",
             produces = MediaType.APPLICATION_JSON_VALUE)
-    public String getDeviceConnectivity() throws IOException {
+    public String getDeviceConnectivity(@PathVariable Long threePAsId) throws IOException {
         return clinicFixture.getContentAsString(StandardCharsets.UTF_8);
     }
 }

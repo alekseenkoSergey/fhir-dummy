@@ -34,6 +34,7 @@ public class CiedPatientController {
 
     @GetMapping(value = "/Patient/{id}", produces = FHIR_JSON)
     public ResponseEntity<String> getPatient(
+            @RequestHeader("threepas") Long threePAsId,
             @PathVariable String id,
             @RequestParam(name = "_profile", defaultValue = ProfileValidation.PATIENT_PROFILE)
             String profile
@@ -50,7 +51,7 @@ public class CiedPatientController {
         Patient patient;
         try {
             String[] ids = id.split(Pattern.quote(ID_DELIMITER), 2);
-            patient = ciedPatientService.getPatient(ids[0], ids[1]);
+            patient = ciedPatientService.getPatient(threePAsId, ids[0], ids[1]);
         } catch (ResponseStatusException exception) {
             var code = exception.getStatusCode().value() == HttpStatus.NOT_FOUND.value()
                     ? OperationOutcome.IssueType.NOTFOUND
