@@ -8,7 +8,9 @@ import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
 import org.springframework.web.server.ResponseStatusException;
+import tools.jackson.core.JacksonException;
 import tools.jackson.databind.JsonNode;
+import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Fetches patient records and clinic device connectivity data from the configured data service.
@@ -16,6 +18,7 @@ import tools.jackson.databind.JsonNode;
  */
 @Component
 public class DataServiceClient {
+    private static final JsonMapper ERROR_MAPPER = new JsonMapper();
     private final RestClient client;
 
     public DataServiceClient(RestClient.Builder builder, @Value("${fhir.data-service.base-url}") String baseUrl) {
@@ -23,14 +26,14 @@ public class DataServiceClient {
     }
 
     public JsonNode getPatient(Long threePAsId, String clinicId, String patientId) {
-        return get("/connectivity/threepas/{threePAsId}/customer/{clinicId}/patients/{patientId}", "Patient", threePAsId, clinicId, patientId);
+        return get("/connectivity/threepas/{threePAsId}/customer/{clinicId}/patients/{patientId}", threePAsId, clinicId, patientId);
     }
 
     public JsonNode getDeviceConnectivity(Long threePAsId, String clinicId) {
-        return get("/connectivity/threepas/{threePAsId}/customer/{clinicId}/devices", "Device connectivity data", threePAsId, clinicId);
+        return get("/connectivity/threepas/{threePAsId}/customer/{clinicId}/devices", threePAsId, clinicId);
     }
 
-    private JsonNode get(String uri, String subject, Object... uriVariables) {
+    private JsonNode get(String uri, Object... uriVariables) {
         try {
             return client.get()
                     .uri(uri, uriVariables)
@@ -38,19 +41,19 @@ public class DataServiceClient {
                     .retrieve()
                     .body(JsonNode.class);
         } catch (RestClientResponseException exception) {
-            if (exception.getStatusCode().value() == HttpStatus.NOT_FOUND.value()) {
-                throw new ResponseStatusException(HttpStatus.NOT_FOUND, subject + " not found in the data service", exception);
-            }
-            String details = exception.getResponseBodyAsString();
-            if (details.isBlank()) {
-                details = "HTTP " + exception.getStatusCode().value();
-                if (!exception.getStatusText().isBlank()) {
-                    details += " " + exception.getStatusText();
+            String message = exception.getResponseBodyAsString();
+            try {
+                JsonNode body = ERROR_MAPPER.readTree(message);
+                JsonNode errorMessage = body == null ? null : body.get("message");
+                if (errorMessage != null && errorMessage.isTextual()) {
+                    message = errorMessage.asText();
                 }
+            } catch (JacksonException ignored) {
+                // Keep the original response body if it is not valid JSON.
             }
-            throw new ResponseStatusException(exception.getStatusCode(), "Error in the data service: " + details, exception);
+            throw new ResponseStatusException(exception.getStatusCode(), message, exception);
         } catch (RestClientException exception) {
-            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Data service request failed", exception);
+            throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "Data service request failed", exception);
         }
     }
 }
