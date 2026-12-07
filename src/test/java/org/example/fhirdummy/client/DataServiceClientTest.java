@@ -75,14 +75,14 @@ class DataServiceClientTest {
     @CsvSource({"true,400", "false,400", "true,401", "false,403",
             "true,429", "false,429", "true,500", "false,503", "true,599", "false,599"})
     void preservesUpstreamStatusAndErrorBody(boolean patientRequest, int status) {
-        String body = "{\"message\":\"Ошибка внешнего сервиса\"}";
+        String body = "{\"message\":\"Upstream service error\"}";
         var failure = httpFailure(status, body, "Error");
         when(response.body(JsonNode.class)).thenThrow(failure);
 
         var exception = assertThrows(ResponseStatusException.class, () -> fetch(patientRequest));
 
         assertEquals(status, exception.getStatusCode().value());
-        assertEquals("Error in data service: " + body, exception.getReason());
+        assertEquals("Error in the data service: " + body, exception.getReason());
         assertSame(failure, exception.getCause());
     }
 
@@ -134,7 +134,7 @@ class DataServiceClientTest {
         var exception = assertThrows(ResponseStatusException.class, () -> fetch(patientRequest));
 
         assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
-        assertEquals("Error in data service: Invalid clinic ID", exception.getReason());
+        assertEquals("Error in the data service: Invalid clinic ID", exception.getReason());
     }
 
     @ParameterizedTest
