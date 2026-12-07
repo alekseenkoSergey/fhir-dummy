@@ -1,15 +1,18 @@
 package org.example.fhirdummy.client;
 
+import java.nio.charset.StandardCharsets;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
 import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestClientResponseException;
 import org.springframework.web.server.ResponseStatusException;
@@ -69,9 +72,24 @@ class DataServiceClientTest {
     }
 
     @ParameterizedTest
-    @ValueSource(booleans = {true, false})
-    void translatesUpstreamNotFoundWithSubjectSpecificReason(boolean patientRequest) {
-        var failure = httpFailure(404);
+    @CsvSource({"true,400", "false,400", "true,401", "false,403",
+            "true,429", "false,429", "true,500", "false,503", "true,599", "false,599"})
+    void preservesUpstreamStatusAndErrorBody(boolean patientRequest, int status) {
+        String body = "{\"message\":\"Ошибка внешнего сервиса\"}";
+        var failure = httpFailure(status, body, "Error");
+        when(response.body(JsonNode.class)).thenThrow(failure);
+
+        var exception = assertThrows(ResponseStatusException.class, () -> fetch(patientRequest));
+
+        assertEquals(status, exception.getStatusCode().value());
+        assertEquals("Error in data service: " + body, exception.getReason());
+        assertSame(failure, exception.getCause());
+    }
+
+    @ParameterizedTest
+    @CsvSource({"true,", "false,", "true,Upstream error", "false,Upstream error"})
+    void translatesUpstreamNotFoundWithSubjectSpecificReason(boolean patientRequest, String body) {
+        var failure = httpFailure(404, body, "Not Found");
         when(response.body(JsonNode.class)).thenThrow(failure);
 
         var exception = assertThrows(ResponseStatusException.class, () -> fetch(patientRequest));
@@ -83,18 +101,46 @@ class DataServiceClientTest {
     }
 
     @ParameterizedTest
-    @CsvSource({"true,400", "false,400", "true,500", "false,503"})
-    void translatesOtherHttpFailuresToBadGateway(boolean patientRequest, int status) {
-        var failure = httpFailure(status);
+    @NullAndEmptySource
+    @ValueSource(strings = {" ", "\n\t"})
+    void usesHttpStatusWhenErrorBodyIsMissing(String body) {
+        var failure = httpFailure(503, body, "Service Unavailable");
         when(response.body(JsonNode.class)).thenThrow(failure);
 
-        assertBadGateway(patientRequest, failure);
+        var exception = assertThrows(ResponseStatusException.class, () -> fetch(true));
+
+        assertEquals(HttpStatus.SERVICE_UNAVAILABLE, exception.getStatusCode());
+        assertEquals("Error in the data service: HTTP 503 Service Unavailable", exception.getReason());
+        assertSame(failure, exception.getCause());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"", " "})
+    void usesNumericStatusWhenBothBodyAndStatusTextAreMissing(String statusText) {
+        when(response.body(JsonNode.class)).thenThrow(httpFailure(599, null, statusText));
+
+        var exception = assertThrows(ResponseStatusException.class, () -> fetch(false));
+
+        assertEquals(599, exception.getStatusCode().value());
+        assertEquals("Error in the data service: HTTP 599", exception.getReason());
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = {true, false})
+    void preservesPlainTextErrorBody(boolean patientRequest) {
+        var failure = httpFailure(400, "Invalid clinic ID", "Bad Request");
+        when(response.body(JsonNode.class)).thenThrow(failure);
+
+        var exception = assertThrows(ResponseStatusException.class, () -> fetch(patientRequest));
+
+        assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
+        assertEquals("Error in data service: Invalid clinic ID", exception.getReason());
     }
 
     @ParameterizedTest
     @ValueSource(booleans = {true, false})
     void translatesTransportFailureToBadGateway(boolean patientRequest) {
-        var failure = new RestClientException("Connection failed");
+        var failure = new ResourceAccessException("Connection failed");
         when(response.body(JsonNode.class)).thenThrow(failure);
 
         assertBadGateway(patientRequest, failure);
@@ -104,8 +150,9 @@ class DataServiceClientTest {
         return patientRequest ? client.getPatient(42L, "clinic", "patient") : client.getDeviceConnectivity(42L, "clinic");
     }
 
-    private RestClientResponseException httpFailure(int status) {
-        return new RestClientResponseException("Upstream failure", status, "Error", null, null, null);
+    private RestClientResponseException httpFailure(int status, String body, String statusText) {
+        return new RestClientResponseException("Upstream failure", status, statusText, null,
+                body == null ? null : body.getBytes(StandardCharsets.UTF_8), StandardCharsets.UTF_8);
     }
 
     private void assertBadGateway(boolean patientRequest, RestClientException failure) {

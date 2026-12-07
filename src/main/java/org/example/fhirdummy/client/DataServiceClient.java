@@ -41,7 +41,14 @@ public class DataServiceClient {
             if (exception.getStatusCode().value() == HttpStatus.NOT_FOUND.value()) {
                 throw new ResponseStatusException(HttpStatus.NOT_FOUND, subject + " not found in the data service", exception);
             }
-            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Data service request failed", exception);
+            String details = exception.getResponseBodyAsString();
+            if (details.isBlank()) {
+                details = "HTTP " + exception.getStatusCode().value();
+                if (!exception.getStatusText().isBlank()) {
+                    details += " " + exception.getStatusText();
+                }
+            }
+            throw new ResponseStatusException(exception.getStatusCode(), "Error in the data service: " + details, exception);
         } catch (RestClientException exception) {
             throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "Data service request failed", exception);
         }
